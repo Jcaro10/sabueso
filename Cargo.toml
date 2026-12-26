@@ -1,0 +1,13 @@
+[package]
+name = "sabueso"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Buscador de texto en memoria pensado para el español: BM25, erratas, plurales y frases. Sin dependencias."
+license = "MIT"
+authors = ["Juan Caro"]
+repository = "https://github.com/Jcaro10/sabueso"
+keywords = ["search", "bm25", "fuzzy", "spanish", "index"]
+categories = ["text-processing", "data-structures"]
+
+[dependencies]

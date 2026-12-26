@@ -1,0 +1,12 @@
+# Aparte de la librería, para que esta siga sin dependencias.
+[package]
+name = "comparativa"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+sabueso = { path = ".." }
+tantivy = { version = "0.27", default-features = false }
+
+[workspace]
