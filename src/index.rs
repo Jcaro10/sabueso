@@ -58,6 +58,8 @@ pub struct Results<'a> {
     /// Palabras del índice que se han buscado, para resaltarlas con
     /// [`marks`](crate::marks).
     pub terms: Vec<String>,
+    /// Si alguna palabra no estaba y se han buscado las parecidas.
+    pub corrected: bool,
 }
 
 impl Index {
@@ -160,16 +162,17 @@ impl Index {
     /// Si una palabra no está en ningún documento, se buscan las parecidas.
     pub fn search(&self, query: &str, limit: usize) -> Results<'_> {
         let query = query::parse(query);
-        let mut terms = Vec::new();
+        let (mut terms, mut corrected) = (Vec::new(), false);
         let mut wanted: Vec<(Source, Bm25)> = Vec::new();
         for clause in &query.wanted {
-            let source = self.source(clause, true, &mut terms);
+            let source = self.source(clause, true, &mut terms, &mut corrected);
             let bm25 = Bm25::new(self.len(), source.count(), self.total_len);
             wanted.push((source, bm25));
         }
         // La más rara manda: las demás solo se miran en sus documentos.
         wanted.sort_by_key(|(s, _)| s.count());
-        let mut excluded: Vec<Source> = query.excluded.iter().map(|c| self.source(c, false, &mut Vec::new())).collect();
+        let mut excluded: Vec<Source> =
+            query.excluded.iter().map(|c| self.source(c, false, &mut Vec::new(), &mut false)).collect();
 
         let mut best = Best::new(limit);
         let mut total = 0;
@@ -216,7 +219,7 @@ impl Index {
         let hits = best.into_sorted().map(|(score, id)| Hit { key: &self.keys[id as usize], score }).collect();
         terms.sort();
         terms.dedup();
-        Results { hits, total, terms }
+        Results { hits, total, terms, corrected }
     }
 
     fn cursor(&self, word: &str) -> Option<Cursor<'_>> {
@@ -237,8 +240,8 @@ impl Index {
 
     /// Documentos que cumplen una condición. Con `flexible` también valen
     /// palabras a medio escribir y con erratas. Añade a `terms` las palabras
-    /// del índice que se buscan.
-    fn source(&self, clause: &Clause, flexible: bool, terms: &mut Vec<String>) -> Source<'_> {
+    /// del índice que se buscan, y avisa en `corrected` si hubo erratas.
+    fn source(&self, clause: &Clause, flexible: bool, terms: &mut Vec<String>, corrected: &mut bool) -> Source<'_> {
         let (word, unfinished) = match clause {
             Clause::Phrase(words) => {
                 terms.extend(words.iter().cloned());
@@ -267,6 +270,7 @@ impl Index {
         if forms.is_empty() && flexible {
             for (term, typos) in self.similar(word, written) {
                 if let Some(cursor) = self.used(term) {
+                    *corrected = true;
                     forms.push((cursor, TYPO_WEIGHT / f32::from(typos.max(1))));
                     terms.push(term.to_string());
                 }

@@ -56,6 +56,11 @@ fn unfinished_words_and_typos() {
     assert_eq!(keys(&i, "smeillas"), ["huerto"]);
     assert_eq!(keys(&i, "semila "), ["huerto"], "errata y plural a la vez");
     assert!(keys(&i, "xyzzy").is_empty());
+    for (query, corrected) in
+        [("sem", false), ("semilla ", false), ("semila ", true), ("tierra semila", true), ("xyzzy", false)]
+    {
+        assert_eq!(i.search(query, 10).corrected, corrected, "{query}");
+    }
 }
 
 #[test]
