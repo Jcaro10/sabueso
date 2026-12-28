@@ -96,6 +96,7 @@ Se repite con `cargo run --release` dentro de `comparativa/`.
 ## Límites
 
 - El índice vive en memoria: no se guarda en disco.
+- Una consulta solo con exclusiones (`-riego`) no encuentra nada.
 - Solo relaciona singular y plural; no conjuga verbos ni busca sinónimos.
 
 ## Licencia

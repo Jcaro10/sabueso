@@ -27,6 +27,9 @@ jobs:
           rustup default stable
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo doc --no-deps --lib --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
 
   pruebas:
     name: Pruebas (${{ matrix.sistema }}, Rust ${{ matrix.rust }})
