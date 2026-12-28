@@ -17,6 +17,10 @@ fn main() -> ExitCode {
         eprintln!("  huerto casa    las dos palabras\n  \"en casa\"      la frase\n  huerto -riego  sin «riego»");
         return ExitCode::from(2);
     };
+    if folder == "-V" || folder == "--version" {
+        println!("sabueso {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     let query = args.collect::<Vec<_>>().join(" ");
     match run(Path::new(&folder), &query) {
         Ok(()) => ExitCode::SUCCESS,
