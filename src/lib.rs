@@ -11,6 +11,8 @@
 //! assert_eq!(index.search("semileros", 10).hits[0].key, "huerto.md");
 //! ```
 
+#![warn(missing_docs)]
+
 mod fuzzy;
 mod index;
 mod postings;

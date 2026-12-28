@@ -42,6 +42,7 @@ pub struct Index {
 
 /// Un documento encontrado.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct Hit<'a> {
     /// La clave con la que se añadió.
     pub key: &'a str,
@@ -49,7 +50,9 @@ pub struct Hit<'a> {
     pub score: f32,
 }
 
+/// Lo que devuelve [`Index::search`].
 #[derive(Debug, Default)]
+#[non_exhaustive]
 pub struct Results<'a> {
     /// Los mejores, de más a menos relevante.
     pub hits: Vec<Hit<'a>>,
@@ -63,6 +66,7 @@ pub struct Results<'a> {
 }
 
 impl Index {
+    /// Un índice vacío.
     pub fn new() -> Self {
         Self::default()
     }
@@ -72,6 +76,7 @@ impl Index {
         self.by_key.len()
     }
 
+    /// Si no hay ningún documento.
     pub fn is_empty(&self) -> bool {
         self.by_key.is_empty()
     }
@@ -160,6 +165,11 @@ impl Index {
     /// - `-riego`: sin esa palabra.
     ///
     /// Si una palabra no está en ningún documento, se buscan las parecidas.
+    ///
+    /// Las exclusiones quitan resultados de lo demás que se busca: una consulta
+    /// vacía o solo con exclusiones (`-riego`) no encuentra nada.
+    ///
+    /// Con `limit` 0 no se devuelve ningún documento, pero `total` los cuenta.
     pub fn search(&self, query: &str, limit: usize) -> Results<'_> {
         let query = query::parse(query);
         let (mut terms, mut corrected) = (Vec::new(), false);
@@ -244,8 +254,11 @@ impl Index {
     fn source(&self, clause: &Clause, flexible: bool, terms: &mut Vec<String>, corrected: &mut bool) -> Source<'_> {
         let (word, unfinished) = match clause {
             Clause::Phrase(words) => {
-                terms.extend(words.iter().cloned());
-                return Source::Listed(self.phrase(words), 0);
+                let found = self.phrase(words);
+                if !found.is_empty() {
+                    terms.extend(words.iter().cloned());
+                }
+                return Source::Listed(found, 0);
             }
             Clause::Word { text, unfinished } => (text, *unfinished),
         };

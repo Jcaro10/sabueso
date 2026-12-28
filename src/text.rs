@@ -75,11 +75,19 @@ pub fn words(text: &str) -> Vec<String> {
 
 /// Lugares del texto donde aparece alguna de `terms`, para resaltarlos.
 ///
-/// `terms` son las de [`Results::terms`](crate::Results::terms).
-pub fn marks(text: &str, terms: &[String]) -> Vec<Range<usize>> {
+/// `terms` son las de [`Results::terms`](crate::Results::terms). Si se escriben
+/// a mano, van en minúsculas y sin tildes, como en el índice. Los lugares son
+/// bytes de `text`.
+///
+/// ```
+/// let text = "Más café";
+/// let places = sabueso::marks(text, &["cafe"]);
+/// assert_eq!(&text[places[0].clone()], "café");
+/// ```
+pub fn marks<S: AsRef<str>>(text: &str, terms: &[S]) -> Vec<Range<usize>> {
     let mut out = Vec::new();
     for_each_word(text, |w, place| {
-        if terms.iter().any(|t| t == w) {
+        if terms.iter().any(|t| t.as_ref() == w) {
             out.push(place);
         }
     });
@@ -125,7 +133,7 @@ mod tests {
     #[test]
     fn places_are_bytes_of_the_text() {
         let text = "Más café, CAFÉ y té";
-        let found: Vec<&str> = marks(text, &["cafe".into()]).into_iter().map(|r| &text[r]).collect();
+        let found: Vec<&str> = marks(text, &["cafe"]).into_iter().map(|r| &text[r]).collect();
         assert_eq!(found, ["café", "CAFÉ"]);
     }
 

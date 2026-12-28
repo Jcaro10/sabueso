@@ -86,6 +86,68 @@ fn limit_keeps_the_best_and_the_total() {
     assert!(i.search("gato ", 0).hits.is_empty());
 }
 
+#[test]
+fn empty_index() {
+    let mut i = Index::new();
+    assert!(i.is_empty() && !i.remove("nada"));
+    i.optimize();
+    for query in ["", "casa", "\"en casa\"", "-casa", "casa -perro"] {
+        let r = i.search(query, 10);
+        assert!(r.hits.is_empty() && r.terms.is_empty() && r.total == 0 && !r.corrected, "{query}");
+    }
+    // Vacío otra vez después de usarlo, y con un documento sin palabras.
+    i.add("a", "Casa", "");
+    assert!(i.remove("a") && i.is_empty() && keys(&i, "casa").is_empty());
+    i.add("b", "", "");
+    assert_eq!((i.len(), i.search("casa", 10).total), (1, 0));
+}
+
+#[test]
+fn limit_zero_still_counts() {
+    let i = notes();
+    for query in ["casa ", "tierra huerto ", "\"en casa\"", "cas"] {
+        let r = i.search(query, 0);
+        assert!(r.hits.is_empty(), "{query}");
+        assert_eq!(r.total, i.search(query, usize::MAX).hits.len(), "{query}");
+        assert!(r.total > 0, "{query}");
+    }
+}
+
+#[test]
+fn only_exclusions_find_nothing() {
+    let r = notes();
+    for query in ["-riego", "-casa -huerto", "-\"en casa\""] {
+        assert_eq!(r.search(query, 10).total, 0, "{query}");
+    }
+}
+
+#[test]
+fn odd_queries() {
+    let i = notes();
+    for query in [" ", "-", "--", "\"", "\"\"", "-\"", "🌱", "-🌱", "¿?", "\0", "\u{301}", "\t\n"] {
+        assert_eq!(i.search(query, 10).total, 0, "{query:?}");
+    }
+    assert_eq!(keys(&i, "🌱 compost 🌱"), ["compost"]);
+    assert_eq!(keys(&i, "¿compost?"), ["compost"]);
+    assert_eq!(keys(&i, "\"en casa"), ["huerto"], "comillas sin cerrar");
+    assert!(keys(&i, &"ñ".repeat(10_000)).is_empty());
+    assert_eq!(keys(&i, &"compost ".repeat(1_000)), ["compost"]);
+}
+
+#[test]
+fn emojis_and_other_alphabets() {
+    let mut i = Index::new();
+    let text = "🌱Semillas👩‍🌾 de tomate🍅, Москва y 東京";
+    i.add("a", "🌱", text);
+    for (query, word) in [("semillas ", "Semillas"), ("tomate ", "tomate"), ("МОСКВА ", "Москва"), ("東京 ", "東京")]
+    {
+        let r = i.search(query, 10);
+        assert_eq!(r.total, 1, "{query}");
+        let found: Vec<&str> = marks(text, &r.terms).into_iter().map(|m| &text[m]).collect();
+        assert_eq!(found, [word]);
+    }
+}
+
 /// Generador sencillo y repetible (xorshift).
 struct Random(u64);
 impl Random {
